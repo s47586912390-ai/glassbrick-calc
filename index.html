@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e6e6a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="磚高計算">
+<title>玻璃磚高度計算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工地用的量尺工具，清楚、直接、數字大
+   IDEA: 一面玻璃磚牆的立面圖＋捲尺讀數
+   PICTURE: 即時畫出已砌層、待砌層、頂部預留帶
+   COLOUR and TYPE: 玻璃青綠為主、深青墨色、捲尺黃為強調；Noto Sans TC + Barlow 數字
+   LAYOUT: 桌面左輸入右結果，手機依序：標題、結果、輸入、紀錄 */
+:root{color-scheme:light dark;--bg:light-dark(#f4fafa,#0b1718);--card:light-dark(#ffffff,#122426);--ink:light-dark(#0d2a2c,#e3f3f2);--mute:light-dark(#4d6b6c,#93b3b2);--line:light-dark(#cfe3e2,#25403f);--glass:light-dark(#bfe6e3,#2c6865);--glass2:light-dark(#e3f4f3,#173a39);--deep:light-dark(#0e6e6a,#5fd0c8);--tape:#f5c400;--tapeink:#2a2200;--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto 18px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.seg{display:flex;background:var(--glass2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:var(--ink);min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--deep);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.f{display:grid;gap:6px;margin-bottom:14px}
+.f label{font-weight:500;font-size:15px}
+.f small{color:var(--mute);font-size:13px}
+.in{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.in input,.in select{flex:1;border:0;background:none;color:var(--ink);font-size:18px;padding:10px 12px;min-height:48px;width:100%}
+.in span{padding-inline-end:12px;color:var(--mute);white-space:nowrap}
+.err{color:var(--warn);font-size:14px;min-height:1.2em;margin:0}
+.newcase{display:flex;gap:8px;margin-top:8px}
+.newcase .in{flex:1}
+#resF[hidden],.newcase[hidden],#baseF[hidden],#baseOn[hidden]{display:none}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="top">
+    <div>
+      <h1>玻璃磚施工高度計算</h1>
+      <p class="sub">第一次用已砌層數抓基準層高，之後只量上方剩餘高度，算出每層要加多少。</p>
+    </div>
+  </div>
+  <div class="grid">
+    <form class="card inputs" id="form" novalidate>
+      <p class="note" id="csNote" style="margin:0 0 12px"></p>
+      <div id="baseF">
+      <p class="note" style="margin:0 0 10px">第一次計算：填已砌層數和高度，算出的平均層高會設為這個案子的基準。</p>
+      <div class="f"><label for="n">已砌層數</label>
+        <div class="in"><input id="n" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 5"><span>層</span></div>
+        <small>建議先做 5～7 層再量</small></div>
+      <div class="f"><label for="h">已砌高度（含縫）</label>
+        <div class="in"><input id="h" type="number" inputmode="decimal" step="0.01" placeholder="例如 25.2"><span>cm</span></div></div>
+      </div>
+      <p class="note" id="baseOn" style="margin:0 0 10px" hidden></p>
+      <div class="f"><label for="r">上方剩餘高度</label>
+        <div class="in"><input id="r" type="number" inputmode="decimal" step="0.01" placeholder="例如 197.8"><span>cm</span></div>
+        <small>從目前最上層頂面量到天花板或指定高度</small></div>
+      <div class="f" id="resF"><label for="res">預留高度（選填）</label>
+        <div class="in"><input id="res" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0"><span>cm</span></div>
+        <small>不用預留就空白或填 0；要給天花板、鐵件或木作收邊就填</small></div>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+    <div class="outs" id="outs"></div>
+  </div>
+</section>
+
+<style>
+.outs{display:grid;gap:20px}
+.hero{display:block}
+.fig{position:relative;min-height:380px;background:var(--glass2);border-radius:12px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-size:clamp(44px,9vw,72px);line-height:1;font-weight:700;color:var(--deep)}
+.big small{font-size:.4em;color:var(--mute);font-weight:500}
+.lbl{color:var(--mute);font-size:14px;margin:0 0 4px}
+.calc{margin:14px 0 0;padding:0;list-style:none;font-size:15px;border-top:1px solid var(--line)}
+.calc li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.calc b{white-space:nowrap}
+.adj{margin-top:16px;padding:14px;border-radius:12px;background:var(--tape);color:var(--tapeink)}
+.adj .v{font-size:34px;font-weight:700;line-height:1.1}
+.adj p{margin:2px 0 0;font-size:14px}
+.warn{color:var(--warn);font-size:14px;margin:8px 0 0}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;max-width:1240px;margin:0 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+h2{font-size:20px;margin:0}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--deep);background:var(--deep);color:var(--bg);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:none;color:var(--warn);border-color:var(--warn)}
+.btn.ghost2{background:none;color:var(--deep)}
+.scroll{overflow-x:auto}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="two">
+    <div class="card">
+      <div class="row"><h2>覆核點</h2></div>
+      <div class="scroll"><table><thead><tr><th>再砌幾層</th><th>上方剩餘應為</th></tr></thead><tbody id="cp"></tbody></table></div>
+      <p class="note">砌到覆核點時量上方剩餘高度，和表上比對；差太多就輸入新量的剩餘高度重算。</p>
+    </div>
+    <div class="card">
+      <div class="row"><h2 id="logT">計算紀錄</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost2" id="rb" type="button">重設基準</button><button class="btn ghost" id="del" type="button">刪除紀錄，開始下一個案子</button></div></div>
+      <p class="note" id="baseNote" style="margin:0 0 8px"></p>
+      <div class="scroll"><table><thead><tr><th>剩餘 cm</th><th>層數</th><th>到頂餘</th><th>每層加</th></tr></thead><tbody id="log"></tbody></table></div>
+      <p class="note" id="logNote">輸入完成後會自動記錄；案子結束再按刪除，下一次計算就是新的案子。</p>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['n','h','r','res'];
+let mode='exact',last=null,db=null,col=null,cases=[],cur=null,store='local',timer=null;
+const f2=x=>(Math.round(x*100)/100).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const saved=ls.get('gb-inputs3');
+if(saved){ids.forEach(k=>{if(saved[k]!=null)$(k).value=saved[k]});mode=saved.mode||'exact'}
+
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('input',e=>{if(e.target.id!=='ncName')calc()});
+$('form').addEventListener('change',e=>{if(ids.includes(e.target.id))queue()});
+
+function calc(){
+  const v={};ids.forEach(k=>v[k]=parseFloat($(k).value));
+  ls.set('gb-inputs3',Object.assign({},Object.fromEntries(ids.map(k=>[k,$(k).value]))));
+  const c=cases.find(x=>x.id===cur),base=c&&c.base&&c.base.avg>0?c.base:null,needBase=!base;
+  $('baseF').hidden=!needBase;$('baseOn').hidden=needBase;
+  if(base)$('baseOn').textContent=`基準層高 ${f2(base.avg)} cm（第一次：${base.n} 層 ${f2(base.h)} cm）。覆核只要填上方剩餘高度。`;
+  const res=v.res>0?v.res:0;
+  let e='';
+  const blank=isNaN(v.r)&&(!needBase||(isNaN(v.n)&&isNaN(v.h)));
+  if(blank){$('err').textContent='';last=null;$('outs').innerHTML='<div class="card"><p class="lbl" style="margin:0">填入數字後會在這裡顯示結果。</p></div>';$('cp').innerHTML='';return}
+  if(needBase&&(!(v.n>=1)||!Number.isInteger(v.n)))e='已砌層數請填 1 以上的整數。';
+  else if(needBase&&!(v.h>0))e='請填已砌高度。';
+  else if(!(v.r>0))e='請填上方剩餘高度。';
+  else if(v.r-res<=0)e='預留比剩餘高度還大。';
+  $('err').textContent=e;
+  if(e){last=null;$('outs').innerHTML='';$('cp').innerHTML='';return}
+  const r2=x=>Math.round(x*100)/100;
+  const avg=r2(base?base.avg:v.h/v.n),Ru=r2(v.r-res),L=r2(Ru/avg),whole=Math.floor(L+1e-9),frac=r2(L-whole),left=r2(frac*avg);
+  const per=whole>0?left/whole:null;
+  last={v,res,avg,base,needBase,Ru,L,whole,frac,left,per};
+  render();
+}
+
+const joint=()=>null;
+function render(){
+  const L=last,v=L.v,frac=L.frac,j0=joint(L.avg);
+  let adj;
+  if(L.per==null)adj=`<div class="adj"><p>剩餘高度不到一層，沒辦法再放一層磚。</p></div>`;
+  else{
+    const nl=L.avg+L.per,j=joint(nl);
+    adj=`<div class="adj"><p>每層加高</p><div class="v num">+${f2(L.per)} cm</div>
+      <p>把 ${f2(L.left)} cm 平均分給剩下的 ${L.whole} 層，每層 ${f2(nl)} cm</p></div>
+      ${j==null?'':(j<0.05||j>0.1?`<p class="warn">調整後膠縫約 ${f2(j)} cm，超出 0.05～0.10 cm</p>`:`<p class="lbl" style="margin-top:8px">調整後膠縫約 ${f2(j)} cm</p>`)}`;
+  }
+  $('outs').innerHTML=`
+  <div class="card hero">
+    <div>
+      <p class="lbl">還能砌</p>
+      <div class="big num">${L.whole}<small> 層</small></div>
+      <p class="lbl" style="margin-top:8px">不調整做到頂會剩 <b class="num">${f2(L.left)}</b> cm${L.res?`（已扣預留 ${f2(L.res)} cm）`:''}</p>
+      <ul class="calc">
+        ${L.base?`<li><span>基準層高</span><b class="num">${f2(L.avg)} cm</b></li>`:`<li><span>平均每層（設為基準）</span><b class="num">${f2(v.h)} ÷ ${v.n} = ${f2(L.avg)} cm</b></li>`}
+        ${j0!=null?`<li><span>目前膠縫</span><b class="num">約 ${f2(j0)} cm</b></li>`:''}
+        <li><span>可用剩餘</span><b class="num">${L.res?`${f2(v.r)} − ${f2(L.res)} = `:''}${f2(L.Ru)} cm</b></li>
+        <li><span>剩餘層數</span><b class="num">${f2(L.Ru)} ÷ ${f2(L.avg)} = ${f2(L.L)} 層</b></li>
+        <li><span>整數 ${L.whole} 層，多出</span><b class="num">${f2(L.frac)} 層</b></li>
+        <li><span>做到頂餘隙</span><b class="num">${f2(L.frac)} × ${f2(L.avg)} = ${f2(L.left)} cm</b></li>
+        ${L.per==null?'':`<li><span>每層加高</span><b class="num">${f2(L.left)} ÷ ${L.whole} = ${f2(L.per)} cm</b></li>`}
+      </ul>
+      ${adj}
+    </div>
+  </div>`;
+  checkpoints();
+}
+
+function checkpoints(){
+  const L=last,v=L.v;
+  if(L.per==null){$('cp').innerHTML='<tr><td colspan="2" style="text-align:left;color:var(--mute)">剩不到一層</td></tr>';return}
+  const nl=L.avg+L.per,rows=[];
+  for(let k=5;k<L.whole;k+=5)rows.push(k);
+  rows.push(L.whole);
+  $('cp').innerHTML=rows.map(k=>`<tr><td class="num">再砌 ${k} 層${k===L.whole?'（到頂）':''}</td><td class="num">${f2(v.r-k*nl)} cm</td></tr>`).join('');
+}
+
+/* ---- 案子與紀錄 ---- */
+function stamp(){const d=new Date(),p=x=>String(x).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function queue(){clearTimeout(timer);timer=setTimeout(record,800)}
+async function record(){
+  if(!last)return;
+  let c=cases.find(x=>x.id===cur);
+  if(!c){const d=new Date();c={id:'c'+Date.now().toString(36),name:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,created:Date.now(),base:null,entries:[]};cur=c.id}
+  const L=last,e={t:stamp(),ts:Date.now(),r:L.v.r,res:L.res,whole:L.whole,left:+f2(L.left),per:L.per==null?null:+f2(L.per),u:'cm'};
+  if(L.needBase){e.n=L.v.n;e.h=L.v.h}
+  const p=c.entries[0];
+  if(p&&p.r===e.r&&p.res===e.res&&p.n===e.n&&p.h===e.h)return;
+  const base=c.base||(L.needBase?{avg:L.v.h/L.v.n,n:L.v.n,h:L.v.h,t:e.t}:null);
+  await save(cur,{name:c.name,created:c.created,base,entries:[e,...c.entries].slice(0,300)});
+}
+async function save(id,data){
+  if(store==='db'){try{await col.doc(id).set(data)}catch(err){$('logNote').textContent=err&&err.code==='quota_exceeded'?'紀錄空間已滿，請刪除舊的紀錄。':'這次沒存到，請稍後再試。'}}
+  else{const all=ls.get('gb-cases')||{};all[id]=data;ls.set('gb-cases',all);loadLocal()}
+}
+function setCases(list){
+  cases=list.sort((a,b)=>(b.created||0)-(a.created||0));
+  cur=cases[0]?cases[0].id:null;
+  const c=cases[0];
+  $('csNote').textContent=c?`目前的案子：${c.name} 開始，每次計算會自動記錄。`:'還沒有紀錄，第一次計算就會開始一個新的案子。';
+  renderLog();calc();
+}
+function renderLog(){
+  const c=cases.find(x=>x.id===cur);
+  $('logT').textContent=c?`計算紀錄（${c.name} 開始）`:'計算紀錄';
+  $('del').hidden=!c;$('rb').hidden=!(c&&c.base);
+  $('baseNote').textContent=c&&c.base?`基準層高 ${f2(c.base.avg)} cm（${c.base.t}，${c.base.n} 層 ${f2(c.base.h)} cm）。覆核都用這個基準。`:(c?'第一次計算的平均層高會設為這個案子的基準。':'');
+  const rows=c?c.entries:[];
+  $('log').innerHTML=rows.length?rows.map(r=>`<tr><td class="num">${f2(+r.r)}${r.n||r.res?`<br><small style="color:var(--mute)">${r.n?'基準':''}${r.n&&r.res?'・':''}${r.res?`預留 ${f2(r.u?+r.res:r.res/10)}`:''}</small>`:''}</td><td class="num">${r.whole!=null?Number(r.whole):'—'}</td><td class="num">${f2(+r.left)}</td><td class="num">${r.per==null?'—':'+'+f2(r.u?+r.per:r.per/10)}</td></tr>`).join('')
+    :`<tr><td colspan="4" style="text-align:left;color:var(--mute)">還沒有紀錄，輸入完數字就會自動記下。</td></tr>`;
+}
+let armed=false;
+$('del').onclick=async()=>{
+  if(!armed){armed=true;$('del').textContent='再按一次確認刪除';setTimeout(()=>{armed=false;$('del').textContent='刪除紀錄，開始下一個案子'},3000);return}
+  armed=false;$('del').textContent='刪除紀錄，開始下一個案子';const id=cur;cur=null;
+  ['n','h','r','res'].forEach(k=>$(k).value='');
+  if(store==='db'){try{await col.doc(id).delete()}catch(e){}}
+  else{const all=ls.get('gb-cases')||{};delete all[id];ls.set('gb-cases',all);loadLocal()}
+};
+let rArmed=false;
+$('rb').onclick=async()=>{
+  const c=cases.find(x=>x.id===cur);if(!c||!last)return;
+  if(!rArmed){rArmed=true;$('rb').textContent='確定重設？再按一次';setTimeout(()=>{rArmed=false;$('rb').textContent='重設基準'},3000);return}
+  rArmed=false;$('rb').textContent='重設基準';
+  await save(cur,{name:c.name,created:c.created,base:null,entries:c.entries});
+  if(store==='db'){c.base=null;calc();renderLog()}
+  $('n').focus();
+};
+function loadLocal(){const all=ls.get('gb-cases')||{};setCases(Object.entries(all).map(([id,d])=>Object.assign({id},d,{entries:d.entries||[]})))}
+
+async function boot(){
+  try{
+    const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uid=u?await u.id():null;
+    if(!d||!uid)throw 0;
+    db=d;col=db.collection('data/users/'+uid);store='db';
+    $('logNote').textContent='紀錄存在你的帳號，換裝置也看得到。案子結束再按刪除。';
+    const t=setTimeout(()=>{$('logNote').textContent='紀錄暫時讀不到，可能是網路問題。'},10000);
+    col.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(t);setCases(s.docs.map(x=>{const b=x.data()||{};return {id:x.id,name:String(b.name||'未命名'),created:+b.created||0,base:b.base&&+b.base.avg>0?{avg:+b.base.avg,n:+b.base.n,h:+b.base.h,t:String(b.base.t||'')}:null,entries:Array.isArray(b.entries)?b.entries:[]}}))},()=>{clearTimeout(t);$('logNote').textContent='紀錄連線中斷，重新開啟頁面再試。'});
+  }catch(e){
+    store='local';$('logNote').textContent='紀錄只存在這台裝置。案子結束再按刪除。';loadLocal();
+  }
+}
+calc();
+if(window.claude&&window.claude.use)boot();else{loadLocal()}
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "玻璃磚高度計算",
+  "short_name": "磚高計算",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4fafa",
+  "theme_color": "#0e6e6a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
