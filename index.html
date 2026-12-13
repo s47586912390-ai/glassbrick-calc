@@ -74,13 +74,13 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
       <p class="note" id="baseOn" style="margin:0 0 10px" hidden></p>
       <div class="f"><label for="r">上方剩餘高度</label>
         <div class="in"><input id="r" type="number" inputmode="decimal" step="0.01" placeholder="例如 197.8"><span>cm</span></div>
-        <small>從目前最上層頂面量到天花板、指定高度，或ㄇ型鐵框的底邊</small></div>
+        <small>從目前最上層頂面量到天花板、指定高度，或上方框的底邊</small></div>
       <div class="f" id="resF"><label for="res">預留高度（選填）</label>
         <div class="in"><input id="res" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0"><span>cm</span></div>
         <small>不用預留就空白或填 0；要給天花板、鐵件或木作收邊就填</small></div>
-      <div class="f" id="insF"><label for="ins">伸入上方鐵框（選填）</label>
+      <div class="f" id="insF"><label for="ins">伸入上方框內（選填）</label>
         <div class="in"><input id="ins" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0"><span>cm</span></div>
-        <small>上方是ㄇ型鐵框時，磚頂要比鐵框底邊高幾公分（伸進框內的深度）；沒有就空白</small></div>
+        <small>上方有ㄇ型框時，磚頂要比框的底邊高幾公分（伸進框內的深度）；沒有就空白</small></div>
       <p class="err" id="err" role="alert"></p>
     </form>
     <div class="outs" id="outs"></div>
@@ -125,7 +125,7 @@ h2{font-size:20px;margin:0}
     <div class="card">
       <div class="row"><h2>覆核點</h2></div>
       <div class="scroll"><table><thead><tr><th>再砌幾層</th><th>上方剩餘應為</th></tr></thead><tbody id="cp"></tbody></table></div>
-      <p class="note">砌到覆核點時量上方剩餘高度，和表上比對；差太多就輸入新量的剩餘高度重算。有ㄇ型鐵框時一樣量到鐵框底邊，到頂那一列會顯示磚伸進框內多少。</p>
+      <p class="note">砌到覆核點時量上方剩餘高度，和表上比對；差太多就輸入新量的剩餘高度重算。上方有ㄇ型框時一樣量到框的底邊，到頂那一列會顯示磚伸進框內多少。</p>
     </div>
     <div class="card">
       <div class="row"><h2 id="logT">計算紀錄</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost2" id="rb" type="button">重設基準</button><button class="btn ghost" id="del" type="button">刪除紀錄，開始下一個案子</button></div></div>
@@ -191,7 +191,7 @@ function render(){
     <div>
       <p class="lbl">還能砌</p>
       <div class="big num">${L.whole}<small> 層</small></div>
-      <p class="lbl" style="margin-top:8px">不調整做到頂會剩 <b class="num">${f2(L.left)}</b> cm${L.res||L.ins?`（${[L.ins?`含伸入鐵框 ${f2(L.ins)} cm`:'',L.res?`已扣預留 ${f2(L.res)} cm`:''].filter(Boolean).join('、')}）`:''}</p>
+      <p class="lbl" style="margin-top:8px">不調整做到頂會剩 <b class="num">${f2(L.left)}</b> cm${L.res||L.ins?`（${[L.ins?`含伸入框內 ${f2(L.ins)} cm`:'',L.res?`已扣預留 ${f2(L.res)} cm`:''].filter(Boolean).join('、')}）`:''}</p>
       <ul class="calc">
         ${L.base?`<li><span>基準層高</span><b class="num">${f2(L.avg)} cm</b></li>`:`<li><span>平均每層（設為基準）</span><b class="num">${f2(v.h)} ÷ ${v.n} = ${f2(L.avg)} cm</b></li>`}
         ${j0!=null?`<li><span>目前膠縫</span><b class="num">約 ${f2(j0)} cm</b></li>`:''}
@@ -213,7 +213,7 @@ function checkpoints(){
   const nl=L.avg+L.per,rows=[];
   for(let k=5;k<L.whole;k+=5)rows.push(k);
   rows.push(L.whole);
-  $('cp').innerHTML=rows.map(k=>`<tr><td class="num">再砌 ${k} 層${k===L.whole?'（到頂）':''}</td><td class="num">${(x=>x<-0.004?`伸入鐵框 ${f2(-x)} cm`:`${f2(x)} cm`)(v.r-k*nl)}</td></tr>`).join('');
+  $('cp').innerHTML=rows.map(k=>`<tr><td class="num">再砌 ${k} 層${k===L.whole?'（到頂）':''}</td><td class="num">${(x=>x<-0.004?`伸入框內 ${f2(-x)} cm`:`${f2(x)} cm`)(v.r-k*nl)}</td></tr>`).join('');
 }
 
 /* ---- 案子與紀錄 ---- */
